@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AmbuLink — ING-01 Moteur Intelligent de Dispatch</title>
+  <style>
+    :root {
+      --navy: #0d2c6c;
+      --navy-dark: #081c46;
+      --red: #d61f26;
+      --red-soft: #fff1f2;
+      --red-border: #fecdd3;
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8faff;
+      --border: #dde5f0;
+      --text: #0f1e3a;
+      --muted: #556782;
+      --amber: #c26d00;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --green: #0f766e;
+      --green-bg: #f0fdfa;
+      --green-border: #99f6e4;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow: 0 6px 20px rgba(13, 44, 108, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 18px 40px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* En-tête identitaire AmbuLink */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topbar::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 62%, var(--red) 62%, var(--red) 100%);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-wordmark {
+      font-size: 1.65rem;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    .brand-wordmark .ambu { color: var(--navy); }
+    .brand-wordmark .link { color: var(--red); }
+
+    .brand-tagline {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--navy);
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .test-meta {
+      border-left: 1px solid var(--border);
+      padding-left: 16px;
+    }
+
+    .test-meta h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .test-meta p {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      min-width: 96px;
+      text-align: center;
+    }
+
+    .stat-pill strong {
+      display: block;
+      font-size: 1.2rem;
+      color: var(--navy);
+    }
+
+    .stat-pill.urgent strong { color: var(--red); }
+
+    .stat-pill span {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Flotte d'ambulances */
+    .fleet-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1050px) {
+      .fleet-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .fleet-strip { grid-template-columns: 1fr; }
+    }
+
+    .amb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: 0 3px 10px rgba(13, 44, 108, 0.04);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .amb-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--navy);
+    }
+
+    .amb-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .amb-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--navy);
+    }
+
+    .amb-missions {
+      background: #eef3fb;
+      color: var(--navy);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .amb-coords {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Grille principale */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-header h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .map-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    svg#map-svg {
+      width: 100%;
+      max-width: 450px;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #f9fbff;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Tableau */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      background: var(--surface-soft);
+      color: var(--navy);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 10px;
+      text-align: left;
+      border-bottom: 2px solid var(--border);
+    }
+
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover,
+    tbody tr.active-row {
+      background: #eef4ff;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .g-1 { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+    .g-2 { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .g-3 { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+
+    .amb-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #e8effc;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 7px;
+    }
+
+    /* Explication */
+    .logic-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 840px) {
+      .logic-cards { grid-template-columns: 1fr; }
+    }
+
+    .logic-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .logic-item:nth-child(2) { border-top-color: var(--red); }
+
+    .logic-item h3 {
+      font-size: 0.92rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .logic-item p {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- En-tête avec Logo AmbuLink -->
+    <header class="topbar">
+      <div class="brand-block">
+        <!-- Emblème SVG inspiré du logo AmbuLink -->
+        <svg width="62" height="62" viewBox="0 0 120 120" aria-label="Logo AmbuLink">
+          <circle cx="60" cy="60" r="56" fill="#eef2f7" />
+          <!-- Pin bleu gauche avec courbe ECG -->
+          <path d="M60 14 C31 14 16 36 16 58 C16 74 26 86 35 94 L46 84 C39 78 32 70 32 58 C32 42 43 30 60 30 Z" fill="#0d2c6c"/>
+          <path d="M16 62 L34 62 L40 50 L47 74 L53 62 L62 62" fill="none" stroke="#eef2f7" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Pin rouge droite -->
+          <path d="M60 14 C89 14 104 36 104 58 C104 82 78 98 56 108 L52 94 C71 86 88 74 88 58 C88 42 77 30 60 30 Z" fill="#d61f26"/>
+          <!-- Mini ambulance centrale -->
+          <rect x="44" y="45" width="24" height="14" rx="3" fill="#ffffff" stroke="#0d2c6c" stroke-width="2.2"/>
+          <path d="M68 49 L74 49 L77 54 L77 59 L68 59 Z" fill="#ffffff" stroke="#0d2c6c" stroke-width="2.2"/>
+          <path d="M53 52 H59 M56 49 V55" stroke="#d61f26" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="50" cy="60" r="3.5" fill="#0d2c6c"/>
+          <circle cx="72" cy="60" r="3.5" fill="#0d2c6c"/>
+          <line x1="56" y1="39" x2="56" y2="43" stroke="#d61f26" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="49" y1="41" x2="51" y2="43" stroke="#d61f26" stroke-width="2" stroke-linecap="round"/>
+          <line x1="63" y1="41" x2="61" y2="43" stroke="#d61f26" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <div>
+          <div class="brand-wordmark"><span class="ambu">Ambu</span><span class="link">Link</span></div>
+          <div class="brand-tagline">Connecting Emergency Care</div>
+        </div>
+
+        <div class="test-meta">
+          <h1>Test PFE — ING-01 : Moteur Intelligent de Dispatch &amp; Routage</h1>
+          <p>Simulation d'affectation d'urgences (données fictives) • Ons Ghariani</p>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-pill"><strong>5</strong><span>Ambulances</span></div>
+        <div class="stat-pill urgent"><strong>10</strong><span>Appels</span></div>
+        <div class="stat-pill"><strong id="kpi-avg">--</strong><span>Délai moyen</span></div>
+      </div>
+    </header>
+
+    <!-- Bandeau des 5 ambulances avec icône véhicule -->
+    <section class="fleet-strip" id="fleet-strip"></section>
+
+    <!-- Carte + Tableau -->
+    <section class="main-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Carte Sectorielle (Grille 10 × 10 km)</h2>
+          <span class="hint">Trajets en pointillés bleus</span>
+        </div>
+        <div class="map-box">
+          <svg id="map-svg" viewBox="0 0 430 430"></svg>
+          <div class="legend">
+            <span><i class="dot" style="background:#0d2c6c;"></i> Ambulance</span>
+            <span><i class="dot" style="background:#d61f26;"></i> Gravité 1 (Critique)</span>
+            <span><i class="dot" style="background:#c26d00;"></i> Gravité 2 (Urgent)</span>
+            <span><i class="dot" style="background:#0f766e;"></i> Gravité 3 (Standard)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Décisions d'Affectation par Priorité</h2>
+          <span class="hint">Cliquez sur une ligne pour cibler le trajet</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Appel</th>
+                <th>Gravité</th>
+                <th>Ambulance</th>
+                <th>Distance</th>
+                <th>Délai</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Synthèse de la logique -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Logique d'Affectation, Limites &amp; Évolutions</h2>
+        <span class="hint">Synthèse technique — ING-01</span>
+      </div>
+      <div class="logic-cards">
+        <div class="logic-item">
+          <h3>Critères de décision</h3>
+          <p>Traitement prioritaire des urgences critiques (gravité 1) avant les niveaux 2 et 3, puis choix de l'ambulance offrant le délai minimal (<strong>distance + temps d'occupation</strong>) avec mise à jour de sa position après intervention.</p>
+        </div>
+        <div class="logic-item">
+          <h3>Limites actuelles</h3>
+          <p>Calcul en distance euclidienne (à vol d'oiseau) sans carte routière réelle ni trafic, durée de prise en charge fixe (10 min) et absence de modélisation de l'hôpital d'arrivée.</p>
+        </div>
+        <div class="logic-item">
+          <h3>Améliorations possibles</h3>
+          <p>Intégration d'un moteur routier réel (Google Maps) avec trafic en direct, prise en compte du type d'ambulance (SMUR vs transport) et optimisation globale des affectations simultanées.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ambulances = [
+      { id: "AMB-01", x: 2.0, y: 3.0, initX: 2.0, initY: 3.0, temps_attente: 0.0, missions: 0 },
+      { id: "AMB-02", x: 8.0, y: 1.5, initX: 8.0, initY: 1.5, temps_attente: 0.0, missions: 0 },
+      { id: "AMB-03", x: 5.0, y: 7.0, initX: 5.0, initY: 7.0, temps_attente: 0.0, missions: 0 },
+      { id: "AMB-04", x: 1.5, y: 8.5, initX: 1.5, initY: 8.5, temps_attente: 0.0, missions: 0 },
+      { id: "AMB-05", x: 9.0, y: 8.0, initX: 9.0, initY: 8.0, temps_attente: 0.0, missions: 0 }
+    ];
+
+    const appels = [
+      { id: "APPEL-01", x: 3.0, y: 4.0, gravite: 1 },
+      { id: "APPEL-02", x: 7.0, y: 2.0, gravite: 2 },
+      { id: "APPEL-03", x: 6.0, y: 8.0, gravite: 1 },
+      { id: "APPEL-04", x: 2.0, y: 8.0, gravite: 3 },
+      { id: "APPEL-05", x: 9.0, y: 7.0, gravite: 1 },
+      { id: "APPEL-06", x: 4.0, y: 2.0, gravite: 2 },
+      { id: "APPEL-07", x: 8.0, y: 5.0, gravite: 1 },
+      { id: "APPEL-08", x: 1.0, y: 5.0, gravite: 3 },
+      { id: "APPEL-09", x: 5.0, y: 5.0, gravite: 2 },
+      { id: "APPEL-10", x: 7.5, y: 9.0, gravite: 1 }
+    ];
+
+    const TEMPS_INTERVENTION = 10.0;
+    const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+    const appelsTries = [...appels].sort((a, b) => a.gravite - b.gravite);
+    const affectations = [];
+
+    appelsTries.forEach((appel, idx) => {
+      let bestAmb = null;
+      let bestDelay = Infinity;
+      let bestDist = 0;
+
+      ambulances.forEach(amb => {
+        const d = dist(amb.x, amb.y, appel.x, appel.y);
+        const delay = d + amb.temps_attente;
+        if (delay < bestDelay) {
+          bestDelay = delay;
+          bestAmb = amb;
+          bestDist = d;
+        }
+      });
+
+      affectations.push({
+        ordre: idx + 1,
+        appel,
+        ambId: bestAmb.id,
+        fromX: bestAmb.x,
+        fromY: bestAmb.y,
+        dist: bestDist,
+        delay: bestDelay
+      });
+
+      bestAmb.x = appel.x;
+      bestAmb.y = appel.y;
+      bestAmb.temps_attente += bestDist + TEMPS_INTERVENTION;
+      bestAmb.missions += 1;
+    });
+
+    function ambulanceMiniSvg() {
+      return `
+        <svg width="34" height="22" viewBox="0 0 46 28">
+          <rect x="2" y="6" width="24" height="14" rx="3" fill="#ffffff" stroke="#0d2c6c" stroke-width="2.2"/>
+          <path d="M26 10 L35 10 L40 16 L40 20 L26 20 Z" fill="#ffffff" stroke="#0d2c6c" stroke-width="2.2"/>
+          <path d="M11 13 H17 M14 10 V16" stroke="#d61f26" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="11" y="2" width="6" height="4" rx="1.5" fill="#d61f26"/>
+          <circle cx="10" cy="21" r="4" fill="#0d2c6c"/>
+          <circle cx="33" cy="21" r="4" fill="#0d2c6c"/>
+        </svg>`;
+    }
+
+    // Rendu bandeau flotte
+    const fleetStrip = document.getElementById("fleet-strip");
+    ambulances.forEach(amb => {
+      const card = document.createElement("div");
+      card.className = "amb-card";
+      card.innerHTML = `
+        <div class="amb-card-head">
+          <span class="amb-name">${amb.id}</span>
+          <span class="amb-missions">${amb.missions} mission(s)</span>
+        </div>
+        ${ambulanceMiniSvg()}
+        <div class="amb-coords">Départ (${amb.initX}, ${amb.initY}) → Fin (${amb.x}, ${amb.y})</div>
+      `;
+      fleetStrip.appendChild(card);
+    });
+
+    // Rendu tableau
+    const tbody = document.getElementById("table-body");
+    const graviteText = { 1: "1 — Critique", 2: "2 — Urgent", 3: "3 — Standard" };
+    let selectedIndex = null;
+    let totalDelay = 0;
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      affectations.forEach((item, i) => {
+        const tr = document.createElement("tr");
+        if (i === selectedIndex) tr.classList.add("active-row");
+        tr.innerHTML = `
+          <td><strong>#${item.ordre}</strong></td>
+          <td><strong>${item.appel.id}</strong></td>
+          <td><span class="badge g-${item.appel.gravite}">${graviteText[item.appel.gravite]}</span></td>
+          <td><span class="amb-chip">${item.ambId}</span></td>
+          <td>${item.dist.toFixed(2)} km</td>
+          <td><strong>${item.delay.toFixed(1)} min</strong></td>
+        `;
+        tr.addEventListener("click", () => {
+          selectedIndex = selectedIndex === i ? null : i;
+          renderTable();
+          renderMap();
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    affectations.forEach(a => totalDelay += a.delay);
+    document.getElementById("kpi-avg").textContent = (totalDelay / affectations.length).toFixed(1) + " min";
+
+    // Rendu carte SVG
+    const svg = document.getElementById("map-svg");
+    const scale = v => 35 + v * 36;
+    const gColors = { 1: "#d61f26", 2: "#c26d00", 3: "#0f766e" };
+
+    function renderMap() {
+      let content = "";
+
+      for (let i = 0; i <= 10; i++) {
+        const p = scale(i);
+        content += `<line x1="${p}" y1="35" x2="${p}" y2="395" stroke="#e5edf7" stroke-width="1"/>`;
+        content += `<line x1="35" y1="${p}" x2="395" y2="${p}" stroke="#e5edf7" stroke-width="1"/>`;
+      }
+
+      affectations.forEach((item, idx) => {
+        const isSelected = idx === selectedIndex;
+        content += `<line x1="${scale(item.fromX)}" y1="${scale(item.fromY)}"
+          x2="${scale(item.appel.x)}" y2="${scale(item.appel.y)}"
+          stroke="${isSelected ? '#d61f26' : '#0d2c6c'}"
+          stroke-width="${isSelected ? '3' : '1.6'}"
+          stroke-dasharray="${isSelected ? 'none' : '4,3'}"
+          opacity="${selectedIndex === null || isSelected ? '0.85' : '0.2'}"/>`;
+      });
+
+      appels.forEach(a => {
+        const cx = scale(a.x), cy = scale(a.y);
+        content += `<circle cx="${cx}" cy="${cy}" r="7.5" fill="${gColors[a.gravite]}" stroke="#ffffff" stroke-width="2"/>`;
+        content += `<text x="${cx + 9}" y="${cy + 4}" font-size="10" font-weight="700" fill="#0f1e3a">${a.id.replace("APPEL-", "A")}</text>`;
+      });
+
+      ambulances.forEach(amb => {
+        const cx = scale(amb.initX), cy = scale(amb.initY);
+        content += `<g transform="translate(${cx - 15}, ${cy - 10})">
+          <rect x="0" y="3" width="18" height="11" rx="2.5" fill="#0d2c6c" stroke="#ffffff" stroke-width="1.5"/>
+          <path d="M18 6 L24 6 L27 10 L27 14 L18 14 Z" fill="#0d2c6c" stroke="#ffffff" stroke-width="1.5"/>
+          <path d="M6 8.5 H11 M8.5 6 V11" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+          <rect x="6" y="0" width="5" height="3" rx="1" fill="#d61f26"/>
+        </g>`;
+        content += `<text x="${cx - 16}" y="${cy - 13}" font-size="10" font-weight="800" fill="#0d2c6c">${amb.id}</text>`;
+      });
+
+      svg.innerHTML = content;
+    }
+
+    renderTable();
+    renderMap();
+  </script>
+</body>
+</html>
